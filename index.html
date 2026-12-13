@@ -60,6 +60,13 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri2);background:#fff
   font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 #printImg{display:none}
+#viewer{display:none}
+body.viewer>*:not(#viewer):not(.toast):not(#printImg){display:none!important}
+body.viewer #viewer{display:block;padding:16px 12px calc(20px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
+#vwMsg{text-align:center;color:var(--mut);font-size:14px;margin:4px 0 12px}
+#vwImg{width:100%;background:#fff;box-shadow:0 2px 8px #0003;border-radius:4px;display:block}
+#vwImg:not([src]){display:none}
+#vwBtns{gap:10px;margin-top:14px}
 .brandic{width:32px;height:32px;border-radius:9px;vertical-align:middle;margin:-3px 10px 0 2px;border:2px solid #ffffffb0;box-shadow:0 1px 4px #0005}
 .brandv{font-size:13px;font-weight:500;opacity:.8;margin-left:4px}
 .ver{text-align:center;color:var(--mut);font-size:13px;margin:28px 0 0}
@@ -127,20 +134,28 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri2);background:#fff
     <h3>Compartir parte</h3>
     <button class="opt" id="oPDF"><span class="ic">📄</span><span><b>Crear PDF</b><small>Guarda el parte en PDF (A5) en el móvil</small></span></button>
     <button class="opt" id="oTG"><span class="ic"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#29a9eb"/><path d="M10.5 23.3l23-8.9c1.1-.4 2 .3 1.7 1.9l-3.9 18.4c-.3 1.3-1.1 1.6-2.2 1l-6-4.4-2.9 2.8c-.3.3-.6.6-1.2.6l.4-6.1 11.1-10c.5-.4-.1-.7-.7-.3L16 27l-5.9-1.8c-1.3-.4-1.3-1.3.4-1.9z" fill="#fff"/></svg></span><span><b>Telegram</b><small>Envía el PDF por Telegram</small></span></button>
-    <button class="opt" id="oQR"><span class="ic">📱</span><span><b>Código QR</b><small>El otro móvil lo escanea con la cámara y recibe el parte</small></span></button>
+    <button class="opt" id="oQR"><span class="ic">📱</span><span><b>Código QR</b><small>El otro móvil lo escanea y ve el parte en A5 (puede guardarlo en PDF)</small></span></button>
     <button class="btn" id="oCancel" style="width:100%">Cancelar</button>
   </div>
 </div>
 <!-- Pantalla con el QR -->
 <div class="full" id="mQR">
   <b style="font-size:18px">Escanea este código con el otro móvil</b>
-  <p>Abre la cámara del otro móvil (o Google Lens), apunta al código y pulsa el enlace: el parte se abrirá en la app con todos sus datos.</p>
+  <p>Con la cámara del otro móvil (o Google Lens), apunta al código y pulsa el enlace: verá el parte en A5 y podrá guardarlo en PDF. No necesita tener la app.</p>
   <canvas id="qrCv"></canvas>
   <p id="qrInfo"></p>
   <button class="btn p" id="qrClose">Cerrar</button>
 </div>
 
 
+<div id="viewer">
+  <p id="vwMsg">Cargando parte…</p>
+  <img id="vwImg" alt="Parte A5">
+  <div id="vwBtns" style="display:none">
+    <button class="btn p" id="vwPDF">📄 Guardar PDF</button>
+    <button class="btn" id="vwShare">📤 Compartir PDF</button>
+  </div>
+</div>
 <img id="printImg" alt="">
 <div class="toast" id="toast"></div>
 
@@ -338,6 +353,7 @@ function show(v){
   else $('#ttl').textContent=(v==='form'?'Parte · ':'Vista previa · ')+FORMS[cur.type].name;
   document.querySelector('header.top').style.background=v==='home'?'':`color-mix(in srgb,${FORMS[cur?.type]?.color} 70%,#000)`;
   window.scrollTo(0,0);
+  if(v==='form')requestAnimationFrame(sizeAllSigs);
 }
 function route(){
   const h=location.hash.slice(1);
@@ -426,20 +442,37 @@ $('#frm').addEventListener('click',e=>{
 });
 
 /* ---- Firma táctil ---- */
+// El tamaño interno del lienzo se ajusta cuando el recuadro ya es visible
+// (si se calcula con el formulario oculto queda en 0×0 y no se puede firmar).
+const DPR=Math.max(2,window.devicePixelRatio||1);
+function sizeSig(cv){
+  const r=cv.getBoundingClientRect();if(!r.width)return false;
+  const w=Math.round(r.width*DPR),h=Math.round(r.height*DPR);
+  if(cv.width===w&&cv.height===h)return true;
+  cv.width=w;cv.height=h;const k=cv.dataset.sig;
+  if(cur?.data[k]){const i=new Image();i.onload=()=>cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);i.src=cur.data[k]}
+  return true;
+}
+const sizeAllSigs=()=>document.querySelectorAll('canvas[data-sig]').forEach(sizeSig);
+window.addEventListener('resize',()=>{if($('#v-form').classList.contains('on'))sizeAllSigs()});
 function initSig(cv){
-  const k=cv.dataset.sig,r=cv.getBoundingClientRect(),dpr=Math.max(2,window.devicePixelRatio||1);
-  cv.width=r.width*dpr;cv.height=r.height*dpr;
-  const x=cv.getContext('2d');x.lineCap=x.lineJoin='round';x.strokeStyle='#0b2a8a';x.lineWidth=2.4*dpr;
-  if(cur.data[k]){const i=new Image();i.onload=()=>x.drawImage(i,0,0,cv.width,cv.height);i.src=cur.data[k]}
+  const k=cv.dataset.sig,dpr=DPR,x=cv.getContext('2d');
+  // evita que el dedo desplace la página mientras se firma (navegadores antiguos)
+  const stop=e=>{if(e.cancelable)e.preventDefault()};
+  cv.addEventListener('touchstart',stop,{passive:false});cv.addEventListener('touchmove',stop,{passive:false});
   let drawing=false,lx,ly,stroke;
   // Además de la imagen se guardan los trazos (coordenadas 0-255) para poder enviarlos por QR
   const q=v=>Math.max(0,Math.min(255,Math.round(v/cv.width*255)));
   const addPt=(px,py)=>{const qx=q(px),qy=q(py),n=stroke.length;if(n&&Math.hypot(qx-stroke[n-2],qy-stroke[n-1])<1.5)return;stroke.push(qx,qy)};
   const pos=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*dpr,(e.clientY-b.top)*dpr]};
-  cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);[lx,ly]=pos(e);x.beginPath();x.arc(lx,ly,x.lineWidth/2,0,7);x.fillStyle=x.strokeStyle;x.fill();
+  cv.addEventListener('pointerdown',e=>{if(!sizeSig(cv))return;e.preventDefault();
+    x.lineCap=x.lineJoin='round';x.strokeStyle='#0b2a8a';x.lineWidth=2.4*dpr;
+    drawing=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}[lx,ly]=pos(e);x.beginPath();x.arc(lx,ly,x.lineWidth/2,0,7);x.fillStyle=x.strokeStyle;x.fill();
     const V=cur.data[k+'V']||(cur.data[k]?null:{a:Math.round(cv.height/cv.width*100),s:[]});
     stroke=[];if(V){cur.data[k+'V']=V;V.s.push(stroke)}addPt(lx,ly)});
-  cv.addEventListener('pointermove',e=>{if(!drawing)return;const[nx,ny]=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny;addPt(nx,ny)});
+  cv.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();
+    for(const ev of(e.getCoalescedEvents?.()||[]).concat(e.getCoalescedEvents?.().length?[]:[e])){
+      const[nx,ny]=pos(ev);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny;addPt(nx,ny)}});
   const end=()=>{if(!drawing)return;drawing=false;cur.data[k]=trimSig(cv);dirty=true};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 }
@@ -664,10 +697,10 @@ function drawQR(cv,q){const B=4,sc=Math.max(4,Math.floor(1000/(q.size+2*B)));cv.
 const BASE=location.href.split('#')[0].split('?')[0];
 $('#oQR').onclick=async()=>{
   closeM('#mShare');saveCur(true);
-  let txt=BASE+'#i='+await packRec(cur,true),note='';
-  if(txt.length>2900){txt=BASE+'#i='+await packRec(cur,false);note='⚠ Las firmas no caben en el código: el parte se envía sin firmas y habrá que firmar en el otro móvil.'}
+  let txt=BASE+'#v='+await packRec(cur,true),note='';
+  if(txt.length>2900){txt=BASE+'#v='+await packRec(cur,false);note='⚠ Las firmas no caben en el código: el parte se ve sin firmas.'}
   const hasOld=SIGS.some(k=>cur.data[k]&&!cur.data[k+'V']);
-  if(!note&&hasOld)note='⚠ Alguna firma se hizo con una versión anterior de la app y no se envía: habrá que volver a firmar en el otro móvil.';
+  if(!note&&hasOld)note='⚠ Alguna firma se hizo con una versión anterior de la app y no aparece en el parte del QR: bórrala y vuelve a firmar.';
   try{const q=QR(new TextEncoder().encode(txt));drawQR($('#qrCv'),q)}catch(e){alert('No se pudo crear el código QR: '+e.message);return}
   const F=FORMS[cur.type];$('#qrInfo').innerHTML=`${F.name} · ${esc(cur.data.monte||cur.data.termino||'')} · ${fmtDate(cur.data.fecha)}`+(note?`<br><br><span class="warn">${note}</span>`:'');
   openM('#mQR');
@@ -675,24 +708,28 @@ $('#oQR').onclick=async()=>{
 };
 $('#qrClose').onclick=()=>closeM('#mQR');
 
-/* ---------- Recibir un parte ---------- */
-async function importFrom(t){
-  let rec;try{rec=await unpackRec(t)}catch(e){alert('El código QR no es un parte válido de esta app.');return}
-  const a=load(),i=a.findIndex(r=>r.id===rec.id);
-  if(i>=0&&confirm('Ya tienes este parte en el móvil. ¿Sustituirlo por el recibido?'))a[i]=rec;
-  else{if(i>=0)rec.id=uid();a.push(rec)}
-  store(a);
-  cur=structuredClone(rec);dirty=false;buildForm();location.hash='form';toast('Parte recibido ✔');
+/* ---------- Visor: lo que ve quien escanea el QR (solo el parte A5, sin la app) ---------- */
+async function openViewer(t){
+  document.body.classList.add('viewer');
+  document.querySelector('link[rel=manifest]')?.remove();
+  let rec;try{rec=await unpackRec(t)}catch(e){$('#vwMsg').textContent='Este código QR no contiene un parte válido.';return}
+  cur=rec;await renderPreview();
+  $('#vwImg').src=$('#pv').src;$('#vwMsg').textContent=fileName().replace(/_/g,' ');
+  $('#vwBtns').style.display='flex';
 }
-
+$('#vwPDF').onclick=async()=>{const f=await pdfFile();download(f);toast('PDF guardado en Descargas')};
+$('#vwShare').onclick=async()=>{const f=await pdfFile();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch(e){}}else{download(f);toast('PDF guardado en Descargas')}};
 
 /* ================= ARRANQUE ================= */
-const incoming=location.hash.match(/^#i=([\w-]+)/)?.[1];
-if(location.hash)history.replaceState(null,'',location.pathname);
-$('#ver').textContent='Fleetnote · '+APP_VER;
-route();
-if(incoming)importFrom(incoming);
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+const viewData=location.hash.match(/^#v=([\w-]+)/)?.[1];
+if(viewData){openViewer(viewData)}
+else{
+  if(location.hash)history.replaceState(null,'',location.pathname);
+  $('#ver').textContent='Fleetnote · '+APP_VER;
+  route();
+  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 </script>
 </body>
 </html>
