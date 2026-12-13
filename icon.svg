@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Fleetnote: portapapeles (parte) con llama -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7d46"/>
+      <stop offset="1" stop-color="#1a4628"/>
+    </linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb020"/>
+      <stop offset="1" stop-color="#e2541b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- hoja -->
+  <rect x="136" y="104" width="240" height="312" rx="26" fill="#ffffff"/>
+  <!-- pinza -->
+  <rect x="196" y="84" width="120" height="48" rx="14" fill="#cfd8d2"/>
+  <rect x="216" y="96" width="80" height="18" rx="9" fill="#1a4628"/>
+  <!-- líneas del parte -->
+  <rect x="172" y="168" width="168" height="16" rx="8" fill="#b9c4bd"/>
+  <rect x="172" y="204" width="120" height="16" rx="8" fill="#b9c4bd"/>
+  <rect x="172" y="240" width="150" height="16" rx="8" fill="#b9c4bd"/>
+  <!-- llama -->
+  <path d="M256 268c10 34 58 52 58 100a58 58 0 0 1-116 0c0-26 14-42 24-54 2 20 12 30 22 34-6-32 2-58 12-80z" fill="url(#fl)"/>
+  <path d="M256 338c6 18 26 26 26 48a26 26 0 0 1-52 0c0-16 12-28 26-48z" fill="#ffe08a"/>
+</svg>
