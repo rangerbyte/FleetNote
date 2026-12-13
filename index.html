@@ -62,11 +62,14 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri2);background:#fff
 #printImg{display:none}
 #viewer{display:none}
 body.viewer>*:not(#viewer):not(.toast):not(#printImg){display:none!important}
-body.viewer #viewer{display:block;padding:16px 12px calc(20px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
-#vwMsg{text-align:center;color:var(--mut);font-size:14px;margin:4px 0 12px}
-#vwImg{width:100%;background:#fff;box-shadow:0 2px 8px #0003;border-radius:4px;display:block}
+body.viewer,html:has(body.viewer){background:#525659;min-height:100%}
+body.viewer #viewer{display:block;padding:12px 8px calc(90px + env(safe-area-inset-bottom));max-width:1000px;margin:0 auto}
+#vwMsg{text-align:center;color:#eee;font-size:15px;margin:40px 10px}
+#vwMsg:empty{display:none}
+#vwImg{width:100%;background:#fff;box-shadow:0 2px 10px #0008;display:block}
 #vwImg:not([src]){display:none}
-#vwBtns{gap:10px;margin-top:14px}
+#vwBtns{position:fixed;left:0;right:0;bottom:0;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#3b3e40}
+#vwBtns .btn{max-width:420px}
 .brandic{width:32px;height:32px;border-radius:9px;vertical-align:middle;margin:-3px 10px 0 2px;border:2px solid #ffffffb0;box-shadow:0 1px 4px #0005}
 .brandv{font-size:13px;font-weight:500;opacity:.8;margin-left:4px}
 .ver{text-align:center;color:var(--mut);font-size:13px;margin:28px 0 0}
@@ -152,8 +155,7 @@ body.viewer #viewer{display:block;padding:16px 12px calc(20px + env(safe-area-in
   <p id="vwMsg">Cargando parte…</p>
   <img id="vwImg" alt="Parte A5">
   <div id="vwBtns" style="display:none">
-    <button class="btn p" id="vwPDF">📄 Guardar PDF</button>
-    <button class="btn" id="vwShare">📤 Compartir PDF</button>
+    <button class="btn p" id="vwPDF">📄 Descargar PDF</button>
   </div>
 </div>
 <img id="printImg" alt="">
@@ -694,7 +696,7 @@ function drawQR(cv,q){const B=4,sc=Math.max(4,Math.floor(1000/(q.size+2*B)));cv.
   const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';
   for(let yy=0;yy<q.size;yy++)for(let xx=0;xx<q.size;xx++)if(q.get(xx,yy))x.fillRect((xx+B)*sc,(yy+B)*sc,sc,sc)}
 
-const BASE=location.href.split('#')[0].split('?')[0];
+const BASE=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')+'parte.html'; // página aparte: solo el parte A5
 $('#oQR').onclick=async()=>{
   closeM('#mShare');saveCur(true);
   let txt=BASE+'#v='+await packRec(cur,true),note='';
@@ -712,18 +714,16 @@ $('#qrClose').onclick=()=>closeM('#mQR');
 async function openViewer(t){
   document.body.classList.add('viewer');
   document.querySelector('link[rel=manifest]')?.remove();
-  let rec;try{rec=await unpackRec(t)}catch(e){$('#vwMsg').textContent='Este código QR no contiene un parte válido.';return}
+  let rec;try{rec=await unpackRec(t)}catch(e){$('#vwMsg').textContent='Este enlace no contiene un parte válido. Vuelve a escanear el código QR.';return}
   cur=rec;await renderPreview();
-  $('#vwImg').src=$('#pv').src;$('#vwMsg').textContent=fileName().replace(/_/g,' ');
+  $('#vwImg').src=$('#pv').src;$('#vwMsg').textContent='';document.title=fileName().replace(/_/g,' ');
   $('#vwBtns').style.display='flex';
 }
 $('#vwPDF').onclick=async()=>{const f=await pdfFile();download(f);toast('PDF guardado en Descargas')};
-$('#vwShare').onclick=async()=>{const f=await pdfFile();
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch(e){}}else{download(f);toast('PDF guardado en Descargas')}};
 
 /* ================= ARRANQUE ================= */
 const viewData=location.hash.match(/^#v=([\w-]+)/)?.[1];
-if(viewData){openViewer(viewData)}
+if(viewData||window.ONLY_VIEWER){openViewer(viewData||'')}
 else{
   if(location.hash)history.replaceState(null,'',location.pathname);
   $('#ver').textContent='Fleetnote · '+APP_VER;

@@ -2,7 +2,7 @@
   "name": "Fleetnote",
   "short_name": "Fleetnote",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f2f4f1",
