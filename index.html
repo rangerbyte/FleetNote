@@ -34,6 +34,7 @@ h2.sec{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 .rec .info{flex:1;min-width:0}.rec .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .info small{color:var(--mut)}
 .rec button{background:#eef1ed;border:0;border-radius:10px;width:42px;height:42px;font-size:19px}
+.rec button.del{background:#fbe9e7}
 .empty{color:var(--mut);text-align:center;padding:20px}
 fieldset{border:0;background:#fff;border-radius:14px;padding:6px 14px 14px;margin:0 0 14px;box-shadow:0 1px 2px #0002}
 legend{float:left;width:100%;font-weight:700;color:var(--pri);padding:10px 0 4px;font-size:15px}
@@ -43,6 +44,7 @@ legend{float:left;width:100%;font-weight:700;color:var(--pri);padding:10px 0 4px
 .fld .row{display:flex;gap:6px}
 input,textarea,select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfb;color:var(--txt);min-height:48px}
 input:focus,textarea:focus{outline:none;border-color:var(--pri2);background:#fff}
+.pick{flex:0 0 52px;width:52px;padding:0;text-align:center;text-align-last:center;background:#e5efe7;color:var(--pri);border:0;font-weight:700;appearance:none;-webkit-appearance:none}
 .now{flex:0 0 auto;border:0;background:#e5efe7;color:var(--pri);border-radius:10px;padding:0 10px;font-weight:600;font-size:13px}
 .sigs{display:grid;gap:12px}
 .sig{border:1.5px dashed var(--line);border-radius:12px;padding:8px;background:#fbfcfb}
@@ -177,15 +179,23 @@ const BULLDOZER=`<svg viewBox="0 0 64 48" width="1.15em" height="1.15em" style="
   <path d="M16 26L8 28" stroke="#5a4500" stroke-width="3"/>
   <path d="M2 18c4 0 6 2 6 6v16c0 3-2 5-6 5" fill="#c79500" stroke="#5a4500" stroke-width="2" stroke-linejoin="round"/>
 </svg>`;
+// Cuadrillas del desplegable (se puede escribir cualquier otra a mano)
+const CUADRILLAS=['B3Y-51-M','B3Y-51-T','B2Y-52-M','B2Y-52-T','B3Y-53-M','B3Y-53-T',
+  'R2Y-1.5','R2Y-2.5','R2Y-3.5','R2Y-4.5','R2Y-5.5','R2Y-6.5','R2Y-7.5','R2Y-8.5','R2Y-9.5','R2Y-10.5','R2Y-11.5',
+  'C2Y-85','R3Y-85','R3Y-62.5','R3Y-63.5'];
+// Autobombas conveniadas del desplegable: [código, localidad] (se puede escribir cualquier otra a mano)
+const AUTOBOMBAS=[['C2Y-71.5','Lumbrales'],['C2Y-72.5','Agallas'],['C2Y-73.5','El Maíllo']];
+// Maquinaria del desplegable (se puede escribir cualquier otra a mano)
+const MAQUINARIA=['PY-1.5','PY-1.5B','PY-3.5','PY-3.5B','PY-5.5','PY-5.5B'];
 const FORMS = {
   cuadrilla: {
     name:'Cuadrilla', sub:'Extinción de incendios', icon:'👷', color:'var(--c-cuadrilla)',
     title:'EXTINCIÓN DE INCENDIOS',
     sections:[
       {t:'Datos generales', f:[
-        {k:'cuadrilla',l:'Cuadrilla',s:1},
+        {k:'cuadrilla',l:'Cuadrilla',s:1,opts:CUADRILLAS},
         {k:'empresa',l:'Empresa',s:1},
-        {k:'agente',l:'Agente forestal encargado de la cuadrilla',s:1},
+        {k:'agente',l:'Agente medioambiental encargado de la cuadrilla',s:1},
         {k:'monte',l:'Incendio en el monte',w:'h'},
         {k:'up',l:'N.º UP',w:'h',im:'numeric'},
         {k:'pertenencia',l:'Pertenencia'},
@@ -210,10 +220,10 @@ const FORMS = {
       {t:'Lugar y fecha de firma', place:1},
     ],
     auto:[['horDe','horA','horTotal']],
-    sigs:[['sigA','El Capataz'],['sigB','El Agente Forestal']],
+    sigs:[['sigA','El Capataz'],['sigB','El Agente Medioambiental']],
     layout:[
       [['Cuadrilla','cuadrilla',1.15],['Empresa','empresa',1]],
-      [['Agente forestal encargado de la cuadrilla','agente']],
+      [['Agente medioambiental encargado de la cuadrilla','agente']],
       [['Incendio en el monte','monte',2.6],['N.º UP','up',0.8]],
       [['Pertenencia','pertenencia']],
       [['Fecha','fecha',1,'date']],
@@ -233,12 +243,12 @@ const FORMS = {
       {t:'Datos generales', f:[
         {k:'fecha',l:'Fecha del incendio',t:'date'},
         {k:'termino',l:'Término municipal'},
-        {k:'medio',l:'Medio',s:1},
+        {k:'medio',l:'Medio',s:1,opts:AUTOBOMBAS},
         {k:'monte',l:'Incendio en el monte',w:'h'},
         {k:'up',l:'N.º UP',w:'h',im:'numeric'},
         {k:'empresa',l:'Empresa / Entidad',s:1},
         {k:'representante',l:'Representante de la empresa/entidad',s:1},
-        {k:'agente',l:'Agente medioambiental / J.E. / D.T.E.',s:1},
+        {k:'agente',l:'Agente medioambiental / D.E. / D.T.E.',s:1},
       ]},
       {t:'Dotación', f:[
         {k:'camiones',l:'N.º camiones',t:'number',w:'t',s:1},
@@ -256,12 +266,12 @@ const FORMS = {
       ]},
       {t:'Lugar y fecha de firma', place:1},
     ],
-    sigs:[['sigA','Fdo. Representante de la Empresa/Entidad'],['sigB','Fdo. Agente Medioambiental/ Forestal. JCyL']],
+    sigs:[['sigA','Representante de la Empresa/Entidad'],['sigB','El Agente Medioambiental']],
     layout:[
       [['FECHA DEL INCENDIO:','fecha',0.9,'date'],['TÉRMINO MUNICIPAL:','termino',1.3]],
       [['MEDIO:','medio',0.9],['INCENDIO EN EL MONTE:','monte',1],['NºUP','up',0.3]],
       [['EMPRESA/ENTIDAD:','empresa',0.9],['REPRESENTANTE DE LA EMPRESA/ENTIDAD:','representante',1.3]],
-      [['AGENTE MEDIOAMBIENTAL/ J.E./ D.T.E.:','agente']],
+      [['AGENTE MEDIOAMBIENTAL/ D.E./ D.T.E.:','agente']],
       [['Nº CAMIONES:','camiones',1,'box'],['Nº VEHÍCULOS TT:','vehiculos',1,'box'],['Nº TOTAL PERSONA DOTACIÓN:','personal',1.4,'box']],
       [['Hora de Salida de Base:','hSalida',1,'dt','dSalida'],['Hora de Llegada al Incendio:','hLlegada',1,'dt','dLlegada']],
       [['Hora de Retirada del Incendio:','hRetirada',1,'dt','dRetirada'],['Hora de Llegada a Base:','hBase',1,'dt','dBase']],
@@ -271,15 +281,15 @@ const FORMS = {
   },
   maquinaria: {
     name:'Maquinaria', sub:'Máquina + góndola + vehículo TT', icon:BULLDOZER, color:'var(--c-maquinaria)',
-    title:'GASTO DE EXTINCIÓN. MAQUINARIA',
+    title:'GASTOS DE EXTINCIÓN. MAQUINARIA',
     sections:[
       {t:'Datos generales', f:[
         {k:'fecha',l:'Fecha del incendio',t:'date'},
         {k:'termino',l:'Término municipal'},
-        {k:'medio',l:'Medio',s:1},
+        {k:'medio',l:'Medio',s:1,opts:MAQUINARIA},
         {k:'empresa',l:'Empresa',s:1},
         {k:'representante',l:'Representante de la empresa',s:1},
-        {k:'agente',l:'Agente medioambiental / J.E. / D.T.E.',s:1},
+        {k:'agente',l:'Agente medioambiental / D.E. / D.T.E.',s:1},
       ]},
       {t:'Maquinaria (máquina + góndola + vehículo TT)', f:[
         {k:'dSalida',l:'Salida de base · fecha',t:'date',w:'h',td:1},{k:'hSalida',l:'Hora',t:'time',w:'h',dk:'dSalida'},
@@ -299,12 +309,12 @@ const FORMS = {
       {t:'Lugar y fecha de firma', place:1},
     ],
     auto:[['trDe','trA','trTot'],['goDe','goA','goTot'],['stDe','stA','stTot'],['deDe','deA','deTot']],
-    sigs:[['sigA','Fdo. Representante de la Empresa'],['sigB','Fdo. Agente Medioambiental / Forestal. JYCL']],
+    sigs:[['sigA','Representante de la Empresa'],['sigB','El Agente Medioambiental']],
     layout:[
       [['FECHA DEL INCENDIO:','fecha',1,'date'],['TERMINO MUNICIPAL:','termino',1]],
       [['MEDIO:','medio',1.1],['EMPRESA:','empresa',1]],
       [['REPRESENTANTE DE LA EMPRESA:','representante']],
-      [['AGENTE MEDIOAMBIENTAL/ J.E./ D.T.E.:','agente']],
+      [['AGENTE MEDIOAMBIENTAL/ D.E./ D.T.E.:','agente']],
       'MAQUINARIA (MAQUINA + GONDOLA + VEHICULO TT)',
       [['Horario de Salida de Base:','hSalida',1,'dt','dSalida'],['Horario de Llegada al Incendio:','hLlegada',1,'dt','dLlegada']],
       [['Hora de Retirada del Incendio:','hRetirada',1,'dt','dRetirada'],['Hora de Llegada a la Base:','hBase',1,'dt','dBase']],
@@ -321,7 +331,7 @@ const FORMS = {
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 /* ================= ALMACENAMIENTO ================= */
-const APP_VER='V.1.10';
+const APP_VER='V.1.11';
 const KEY='partesExtincion_v1'; // no cambiar: aquí están los partes guardados
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){alert('No se pudo guardar (memoria llena). Borra partes antiguos.');return false}};
@@ -378,16 +388,20 @@ function renderHome(){
     const t=d.monte||d.termino||d.cuadrilla||d.medio||'(sin datos)';
     return `<div class="rec" style="--c:${f.color}"><div class="info" data-open="${r.id}"><b>${f.icon} ${esc(t)}</b>
       <small>${f.name} · ${fmtDate(d.fecha)||'sin fecha'}</small></div>
-      <button data-dup="${r.id}" aria-label="Duplicar">⧉</button><button data-pv="${r.id}" aria-label="Ver">👁</button></div>`}).join('')
+      <button data-dup="${r.id}" aria-label="Duplicar">⧉</button><button data-pv="${r.id}" aria-label="Ver">👁</button><button class="del" data-del="${r.id}" aria-label="Borrar">🗑</button></div>`}).join('')
     :'<p class="empty">Todavía no hay partes guardados.</p>';
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-new],[data-f],[data-open],[data-dup],[data-pv]');if(!b)return;
+  const b=e.target.closest('[data-new],[data-f],[data-open],[data-dup],[data-pv],[data-del]');if(!b)return;
   const recs=load();
+  if(b.dataset.del){const r=recs.find(x=>x.id===b.dataset.del);if(!r)return;const d=r.data;
+    const t=d.monte||d.termino||d.cuadrilla||d.medio||'(sin datos)';
+    if(!confirm(`¿Borrar este parte?\n\n${FORMS[r.type].name} · ${t} · ${fmtDate(d.fecha)||'sin fecha'}\n\nNo se puede deshacer.`))return;
+    store(recs.filter(x=>x.id!==r.id));renderHome();toast('Parte borrado');return}
   if(b.dataset.new)newForm(b.dataset.new);
   else if(b.dataset.f){filter=b.dataset.f;renderHome()}
   else{const r=recs.find(x=>x.id===(b.dataset.open||b.dataset.dup||b.dataset.pv));if(!r)return;
-    if(b.dataset.dup){const d={...r.data};delete d.sigA;delete d.sigB;delete d.sigAV;delete d.sigBV;d.fecha=today();for(const s of FORMS[r.type].sections)for(const f of s.f||[])if(f.td)d[f.k]=today();setPlaceDefaults(d,true);
+    if(b.dataset.dup){const d={...r.data};delete d.sigA;delete d.sigB;delete d.sigAV;delete d.sigBV;delete d.sigT;d.fecha=today();for(const s of FORMS[r.type].sections)for(const f of s.f||[])if(f.td)d[f.k]=today();setPlaceDefaults(d,true);
       cur={id:uid(),type:r.type,data:d,updated:Date.now()};dirty=true;buildForm();location.hash='form';toast('Copia creada')}
     else{cur=structuredClone(r);dirty=false;buildForm();location.hash=b.dataset.pv?'prev':'form'}}
 });
@@ -413,6 +427,11 @@ function fieldHTML(f,d){
   const v=esc(d[f.k]??''),t=f.t||'text',w=f.w==='h'?'h':f.w==='t'?'t':'';
   const extra=t==='number'?'inputmode="numeric" min="0"':f.im?`inputmode="${f.im}"`:'';
   const inp=`<input id="f_${f.k}" name="${f.k}" type="${t}" value="${v}" ${extra} autocapitalize="sentences">`;
+  if(f.opts){ // desplegable + texto libre; añade también los nombres escritos a mano en partes guardados
+    const L=f.opts.map(x=>Array.isArray(x)?x:[x]),fijos=L.map(x=>x[0]);
+    const extra=[...new Set(load().filter(r=>r.type===cur.type).map(r=>r.data[f.k]).filter(x=>x&&!fijos.includes(x)))].sort();
+    const o=[...L,...extra.map(x=>[x])].map(([v,t])=>`<option value="${esc(v)}">${esc(v)}${t?' · '+esc(t):''}</option>`).join('');
+    return `<div class="fld ${w}"><label for="f_${f.k}">${f.l}</label><div class="row">${inp}<select class="pick" data-pick="${f.k}" aria-label="Elegir ${f.l.toLowerCase()}"><option value="" selected>▼</option>${o}</select></div></div>`}
   return `<div class="fld ${w}"><label for="f_${f.k}">${f.l}</label>${t==='time'?`<div class="row">${inp}<button type="button" class="now" data-now="${f.k}" ${f.dk?`data-dk="${f.dk}"`:''}>Ahora</button></div>`:inp}</div>`;
 }
 function buildForm(){
@@ -437,6 +456,8 @@ $('#frm').addEventListener('input',e=>{
   for(const[a,b,t]of FORMS[cur.type].auto||[])
     if(el.name===a||el.name===b){const v=diff(cur.data[a],cur.data[b]);cur.data[t]=v;$('#f_'+t).value=v}
 });
+$('#frm').addEventListener('change',e=>{const p=e.target.closest('[data-pick]');if(!p||!p.value)return;
+  const el=$('#f_'+p.dataset.pick);el.value=p.value;p.value='';el.dispatchEvent(new Event('input',{bubbles:true}))});
 $('#frm').addEventListener('click',e=>{
   const n=e.target.closest('[data-now]');if(n){const d=new Date(),el=$('#f_'+n.dataset.now);el.value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;el.dispatchEvent(new Event('input',{bubbles:true}));
     if(n.dataset.dk){const de=$('#f_'+n.dataset.dk);de.value=today();de.dispatchEvent(new Event('input',{bubbles:true}))}}
@@ -475,7 +496,7 @@ function initSig(cv){
   cv.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();
     for(const ev of(e.getCoalescedEvents?.()||[]).concat(e.getCoalescedEvents?.().length?[]:[e])){
       const[nx,ny]=pos(ev);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny;addPt(nx,ny)}});
-  const end=()=>{if(!drawing)return;drawing=false;cur.data[k]=trimSig(cv);dirty=true};
+  const end=()=>{if(!drawing)return;drawing=false;cur.data[k]=trimSig(cv);cur.data.sigT=Date.now();dirty=true};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 }
 function trimSig(cv){ // guarda versión reducida en PNG para no llenar la memoria
@@ -559,7 +580,18 @@ async function renderDoc(rec){
 /* ================= VISTA PREVIA / IMPRIMIR / COMPARTIR ================= */
 let lastCanvas=null;
 async function renderPreview(){lastCanvas=await renderDoc(cur);const u=lastCanvas.toDataURL('image/png');$('#pv').src=u;$('#printImg').src=u}
-const fileName=()=>{const F=FORMS[cur.type],d=cur.data;return `Parte_${F.name.split(' ')[0]}_${(d.fecha||'').replaceAll('-','')}_${(d.monte||d.termino||'').replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g,'_').slice(0,30)}`.replace(/_+$/,'')};
+// Nombre del PDF: <pertenencia o término municipal>_<fecha del incendio AAMMDD>_<medio o cuadrilla>_<firma MMDDhhmm>
+// p. ej. Arenas de San Pedro_261214_Cuadrilla 5_12141830
+// (mes y día de «Lugar y fecha de firma»; hora y minutos de la última firma hecha, o la hora actual si aún no hay firma)
+const fileName=()=>{const d=cur.data,n=new Date(),yy=y=>String(y).slice(-2),h=d.sigT?new Date(d.sigT):n;
+  const fi=d.fecha?d.fecha.split('-'):[n.getFullYear(),pad(n.getMonth()+1),pad(n.getDate())];
+  const incendio=`${yy(fi[0])}${fi[1]}${fi[2]}`;
+  const mi=MESES.indexOf(String(d.fMes||'').toLowerCase());
+  const firma=`${pad(mi>=0?mi+1:n.getMonth()+1)}${pad(d.fDia||n.getDate())}${pad(h.getHours())}${pad(h.getMinutes())}`;
+  const limpio=(v,def)=>String(v||def).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||def;
+  const lugar=limpio(cur.type==='cuadrilla'?d.pertenencia:d.termino,cur.type==='cuadrilla'?'Sin pertenencia':'Sin término');
+  const medio=limpio(d.cuadrilla||d.medio,'Sin medio');
+  return `${lugar}_${incendio}_${medio}_${firma}`};
 $('#bPrint').onclick=async()=>{if(!lastCanvas)await renderPreview();setTimeout(()=>window.print(),100)};
 const openM=id=>$(id).classList.add('on'),closeM=id=>$(id).classList.remove('on');
 $('#bShare').onclick=()=>openM('#mShare');
@@ -726,7 +758,7 @@ const viewData=location.hash.match(/^#v=([\w-]+)/)?.[1];
 if(viewData||window.ONLY_VIEWER){openViewer(viewData||'')}
 else{
   if(location.hash)history.replaceState(null,'',location.pathname);
-  $('#ver').textContent='Fleetnote · '+APP_VER;
+  $('#ver').innerHTML='Fleetnote · '+APP_VER+'<br>Creado por el Agente Medioambiental JCYL EAM0248';
   route();
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
