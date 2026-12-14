@@ -330,7 +330,7 @@ const FORMS = {
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 /* ================= ALMACENAMIENTO ================= */
-const APP_VER='V.1.12';
+const APP_VER='V.1.13';
 const KEY='partesExtincion_v1'; // no cambiar: aquí están los partes guardados
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){alert('No se pudo guardar (memoria llena). Borra partes antiguos.');return false}};
@@ -515,6 +515,15 @@ $('#menuDel').onclick=()=>{if(!confirm('¿Borrar este parte? No se puede deshace
 
 /* ================= RENDER A5 HORIZONTAL (210×148 mm a 300 ppp) ================= */
 const PW=2480,PH=1748; // A5 apaisado a 300 ppp
+// Recuadro que ocupa el trazo de la firma (sin el blanco/transparente alrededor)
+function inkBox(im){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  const g=c.getContext('2d');g.drawImage(im,0,0);const p=g.getImageData(0,0,c.width,c.height).data;
+  let x0=c.width,y0=c.height,x1=-1,y1=-1;
+  for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++){const i=(yy*c.width+xx)*4;
+    if(p[i+3]>20&&(p[i]<200||p[i+1]<200||p[i+2]<200)){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
+  if(x1<0)return{x:0,y:0,w:im.width,h:im.height};const pad=6;
+  x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(im.width-1,x1+pad);y1=Math.min(im.height-1,y1+pad);
+  return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
 function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 async function renderDoc(rec){
   const F=FORMS[rec.type],d=rec.data,cv=document.createElement('canvas');cv.width=PW;cv.height=PH;
@@ -572,7 +581,12 @@ async function renderDoc(rec){
   const sy=y+10,sh=PH-sy-110,sw=W/2-60;
   for(let i=0;i<2;i++){const[k,l]=F.sigs[i],cx=M+i*(W/2)+30;
     x.font=`italic ${Math.round(FS*0.85)}px ${FONT}`;x.fillStyle='#1d1d1b';x.textAlign='center';x.fillText(l,cx+sw/2,sy+FS);x.textAlign='left';
-    const im=await loadImg(d[k]);if(im){const h=Math.max(60,sh-FS-20),w=Math.min(sw,h*im.width/im.height);x.drawImage(im,cx+(sw-w)/2,sy+FS+15,w,w*im.height/im.width)}}
+    const im=await loadImg(d[k]);if(im){
+      // Firma al doble de tamaño: misma escala de antes ×2, recortando el blanco sobrante del lienzo
+      const h0=Math.max(60,sh-FS-20),w0=Math.min(sw,h0*im.width/im.height),s=2*w0/im.width;
+      const b=inkBox(im),top=sy+FS+15,maxH=PH-30-top;
+      let dw=b.w*s,dh=b.h*s;const f=Math.min(1,sw/dw,maxH/dh);dw*=f;dh*=f;
+      x.drawImage(im,b.x,b.y,b.w,b.h,cx+(sw-dw)/2,top,dw,dh)}}
   return cv;
 }
 
