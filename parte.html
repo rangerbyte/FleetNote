@@ -330,7 +330,7 @@ const FORMS = {
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
 /* ================= ALMACENAMIENTO ================= */
-const APP_VER='V.1.13';
+const APP_VER='V.1.14';
 const KEY='partesExtincion_v1'; // no cambiar: aquí están los partes guardados
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){alert('No se pudo guardar (memoria llena). Borra partes antiguos.');return false}};
@@ -537,7 +537,7 @@ async function renderDoc(rec){
   x.fillText(F.title,tx,175);x.fillRect(tx,190,tw,4);
   // Filas
   const rows=F.layout,nRows=rows.length;
-  let y=345;const RH=Math.min(92,(PH-y-260)/nRows),FS=Math.round(RH*0.44);
+  let y=345;const RH=Math.min(92,(PH-y-300)/nRows),FS=Math.round(RH*0.44);
   const drawCell=(c,cx,cw,base)=>{
     const[l,k,,f,dk]=c;x.font=`${bold?'bold ':''}${FS}px ${FONT}`;x.fillStyle='#1d1d1b';
     const lw=l?x.measureText(l).width+16:0;x.fillText(l,cx,base);
@@ -582,9 +582,9 @@ async function renderDoc(rec){
   for(let i=0;i<2;i++){const[k,l]=F.sigs[i],cx=M+i*(W/2)+30;
     x.font=`italic ${Math.round(FS*0.85)}px ${FONT}`;x.fillStyle='#1d1d1b';x.textAlign='center';x.fillText(l,cx+sw/2,sy+FS);x.textAlign='left';
     const im=await loadImg(d[k]);if(im){
-      // Firma al doble de tamaño: misma escala de antes ×2, recortando el blanco sobrante del lienzo
-      const h0=Math.max(60,sh-FS-20),w0=Math.min(sw,h0*im.width/im.height),s=2*w0/im.width;
-      const b=inkBox(im),top=sy+FS+15,maxH=PH-30-top;
+      // Firma a 4 veces el tamaño original: escala de antes ×4, recortando el blanco sobrante del lienzo
+      const h0=Math.max(60,sh-FS-20),w0=Math.min(sw,h0*im.width/im.height),s=4*w0/im.width;
+      const b=inkBox(im),top=sy+FS+8,maxH=PH-12-top;
       let dw=b.w*s,dh=b.h*s;const f=Math.min(1,sw/dw,maxH/dh);dw*=f;dh*=f;
       x.drawImage(im,b.x,b.y,b.w,b.h,cx+(sw-dw)/2,top,dw,dh)}}
   return cv;
