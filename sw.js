@@ -1,5 +1,5 @@
 // Permite usar la app sin cobertura una vez instalada
-const C = 'fleetnote-v1.14';
+const C = 'fleetnote-v1.15';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
